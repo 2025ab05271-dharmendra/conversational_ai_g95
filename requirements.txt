@@ -1,0 +1,2 @@
+pandas>=2.0
+gradio>=4.0        # UI (Member 3); not needed to run Member 1 tests

@@ -1,0 +1,75 @@
+Member 1 tool demo - 2026-11-29T19:23:50
+Dataset rows: 9994
+
+=== D1 dataset overview ===
+call   : describe_dataset({}) filters={}
+status : OK
+explain: Dataset has 9994 rows in scope (all data). I can analyse Sales/Profit/Quantity/Discount grouped by Region/State/City/Category/Sub-Category/Segment/Ship Mode/Year/Month.
+   {'rows_in_scope': 9994, 'metrics': 'Sales, Profit, Quantity, Discount', 'group_by_options': 'Region, State, City, Category, Sub-Category, Segment, Ship Mode, Year, Month', 'years': '2014, 2015, 2016, 2017'}
+
+=== D2 total sales ===
+call   : total_metric({"metric": "Sales"}) filters={}
+status : OK
+explain: The sum of Sales for all data is 2,297,200.86.
+   {'metric': 'Sales', 'aggregation': 'sum', 'value': 2297200.86}
+
+=== D3 top 5 sub-categories by profit ===
+call   : top_n({"group_by": "Sub-Category", "metric": "Profit", "n": 5}) filters={}
+status : OK
+explain: Top 5 Sub-Category by total Profit (all data).
+   {'Sub-Category': 'Copiers', 'Profit': 55617.82}
+   {'Sub-Category': 'Phones', 'Profit': 44515.73}
+   {'Sub-Category': 'Accessories', 'Profit': 41936.64}
+   {'Sub-Category': 'Paper', 'Profit': 34053.57}
+   {'Sub-Category': 'Binders', 'Profit': 30221.76}
+
+=== D4 same question, filter carried over: West region ===
+call   : top_n({"group_by": "Sub-Category", "metric": "Profit", "n": 5}) filters={"Region": "West"}
+status : OK
+explain: Top 5 Sub-Category by total Profit (Region=West).
+   {'Sub-Category': 'Copiers', 'Profit': 19327.24}
+   {'Sub-Category': 'Accessories', 'Profit': 16484.6}
+   {'Sub-Category': 'Binders', 'Profit': 16096.8}
+   {'Sub-Category': 'Paper', 'Profit': 12119.24}
+   {'Sub-Category': 'Phones', 'Profit': 9110.74}
+
+=== D5 yearly sales trend for Technology ===
+call   : trend({"metric": "Sales", "period": "Year"}) filters={"Category": "Technology"}
+status : OK
+explain: Sales by year (Category=Technology). From 2014 to 2017 it changed +55.0%.
+   {'Year': 2014, 'Sales': 175278.23}
+   {'Year': 2015, 'Sales': 162780.81}
+   {'Year': 2016, 'Sales': 226364.18}
+   {'Year': 2017, 'Sales': 271730.81}
+
+=== D6 avg discount by segment ===
+call   : group_aggregate({"group_by": "Segment", "metric": "Discount", "agg": "mean"}) filters={}
+status : OK
+explain: mean of Discount by Segment (all data). Highest: Corporate at 0.16.
+   {'Segment': 'Corporate', 'Discount': 0.16}
+   {'Segment': 'Consumer', 'Discount': 0.16}
+   {'Segment': 'Home Office', 'Discount': 0.15}
+
+=== N1 NEGATIVE unknown tool ===
+call   : delete_rows({}) filters={}
+status : REJECTED
+error  : Unknown tool 'delete_rows'
+hint   : Available tools: count_rows, describe_dataset, group_aggregate, top_n, total_metric, trend
+
+=== N2 NEGATIVE injection attempt in group_by ===
+call   : top_n({"group_by": "Region; import os", "metric": "Sales"}) filters={}
+status : REJECTED
+error  : Unsupported group_by: 'Region; import os'
+hint   : Allowed group_by: Region, State, City, Category, Sub-Category, Segment, Ship Mode, Year, Month
+
+=== N3 NEGATIVE unknown region ===
+call   : total_metric({"metric": "Sales"}) filters={"Region": "Atlantis"}
+status : REJECTED
+error  : Unsupported Region value: 'Atlantis'
+hint   : Allowed Region value: Central, East, South, West
+
+=== N4 NEGATIVE empty slice (West + Texas) ===
+call   : total_metric({"metric": "Sales"}) filters={"Region": "West", "State": "Texas"}
+status : REJECTED
+error  : No rows match the current filters
+hint   : Try clearing or changing a filter.
